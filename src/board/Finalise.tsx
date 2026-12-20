@@ -70,7 +70,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const pdf = async (patientCopy: boolean) => {
     const doc = buildPdf(ctx, { patientCopy, password: protect ? dobPassword(patient.birthDate) : undefined })
     const ok = await saveFile(pdfName(ctx, patientCopy), doc.output('blob'))
-    if (!ok) toast(inArtifact() ? 'Saving files is not available in this view. Open the artifact page itself, or run the app locally.' : 'The download was cancelled', { kind: 'warn' })
+    if (!ok) toast(inArtifact() ? 'The PDF was not saved. If no save prompt appeared, open the artifact page itself in a browser.' : 'The download was cancelled', { kind: 'warn' })
   }
   const fhir = async () => {
     const json = JSON.stringify(toFhirBundle(plan, patient, ctx.conditions, ctx.contacts, ctx.users), null, 2)

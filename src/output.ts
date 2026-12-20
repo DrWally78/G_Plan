@@ -135,7 +135,7 @@ export function planText(ctx: OutCtx): string {
 // Inside a claude.ai artifact, downloads go through the platform's downloads capability.
 // Anywhere else, a normal browser download.
 
-interface Downloads { save: (f: { filename: string; data: Blob | string | Uint8Array; mimeType?: string }) => Promise<unknown> }
+interface Downloads { save: (f: { filename: string; data: Blob | string | Uint8Array }) => Promise<unknown> }
 type ClaudeHost = { use?: (n: string) => Promise<unknown> }
 
 let dl: Promise<Downloads | null> | null = null
@@ -150,7 +150,7 @@ export const inArtifact = () => !!(window as unknown as { claude?: ClaudeHost })
 export async function saveFile(filename: string, blob: Blob): Promise<boolean> {
   const d = await downloads()
   if (d) {
-    try { await d.save({ filename, data: blob, mimeType: blob.type }); return true } catch { return false }
+    try { await d.save({ filename, data: blob }); return true } catch { return false }
   }
   if (inArtifact()) return false
   const url = URL.createObjectURL(blob)
