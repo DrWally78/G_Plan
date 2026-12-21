@@ -78,6 +78,7 @@ function ConditionMenu({ c, onBoard, onClose }: { c: Condition; onBoard: boolean
         {STATUS_LABEL[c.clinicalStatus]}
         {c.onsetDate && ` · since ${fmtDate(c.onsetDate)}`}
         {c.abatementDate && c.clinicalStatus !== 'active' && ` · inactive from ${fmtDate(c.abatementDate)}`}
+        {c.code && ` · SNOMED CT-AU ${c.code.code}`}
       </p>
       {c.subtypes.length > 0 && <p>{c.subtypes.map((s) => s.text).join(', ')}</p>}
       {!readOnly && (

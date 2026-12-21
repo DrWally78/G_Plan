@@ -39,6 +39,7 @@ export function DetailsPanel() {
         <Field label="Condition"><input disabled={ro} value={c.text} onChange={(e) => update(c.id, { text: e.target.value })} /></Field>
         <p className="small muted">{STATUS_LABEL[c.clinicalStatus]}{c.onsetDate && ` · since ${fmtDate(c.onsetDate)}`}</p>
         <div className="row2">
+          <Field label="SNOMED CT-AU code"><input disabled={ro} value={c.code?.code ?? ''} onChange={(e) => update(c.id, { code: { system: 'http://snomed.info/sct', code: e.target.value, display: c.text } })} /></Field>
           <Field label="Onset"><input disabled={ro} type="date" value={c.onsetDate ?? ''} onChange={(e) => update(c.id, { onsetDate: e.target.value || undefined })} /></Field>
         </div>
         <Field label="Comment"><textarea disabled={ro} rows={3} value={c.note ?? ''} onChange={(e) => update(c.id, { note: e.target.value })} /></Field>
