@@ -144,7 +144,6 @@ function RowGroup({ row, condition }: { row: PlanRow; condition: Condition }) {
           ) : (
             <>
               <div className="ptext strong">{condition.text}</div>
-              {!patientView && condition.code && <div className="pmeta">SNOMED {condition.code.code}</div>}
             </>
           )}
         </Piece>

@@ -48,7 +48,7 @@ export function Library() {
               <td><button className={`star-btn ${it.favourite ? 'on' : ''}`} aria-label="Favourite" onClick={() => upsertLibrary({ ...it, favourite: !it.favourite })}>★</button></td>
               <td><span className={`lib-dot d-${it.type}`} />{it.text}{it.derivedFrom && <span className="muted small"> (edited from “{library.find((x) => x.id === it.derivedFrom)?.text}”)</span>}</td>
               {type !== 'condition' && <td className="small">{it.forConditions.map(name).join(', ') || 'Any condition'}</td>}
-              <td className="small muted">{[it.code && `SNOMED ${it.code.code}`, it.target, it.ownerType, it.frequency].filter(Boolean).join(' · ')}</td>
+              <td className="small muted">{[it.target, it.ownerType, it.frequency].filter(Boolean).join(' · ')}</td>
               <td className="small">{it.scope === 'mine' ? 'Mine' : 'Practice'}</td>
               <td className="nowrap"><button className="btn small ghost" onClick={() => setEdit(it)}>Edit</button></td>
             </tr>
@@ -68,7 +68,6 @@ function LibEdit({ item, conds, onClose, onSave, onDelete }: { item: LibraryItem
   return (
     <Modal title={exists ? 'Edit library item' : 'New library item'} onClose={onClose}>
       <Field label="Text"><textarea rows={2} value={it.text} onChange={(e) => set({ text: e.target.value })} /></Field>
-      {it.type === 'condition' && <Field label="SNOMED CT-AU code"><input value={it.code?.code ?? ''} onChange={(e) => set({ code: { system: 'http://snomed.info/sct', code: e.target.value, display: it.text } })} /></Field>}
       {it.type !== 'condition' && (
         <Field label="Suggested for">
           <select multiple size={6} value={it.forConditions} onChange={(e) => set({ forConditions: [...e.target.selectedOptions].map((o) => o.value) })}>
