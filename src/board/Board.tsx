@@ -156,7 +156,7 @@ export function Board({ planId }: { planId: string }) {
             <div className="ph-left">
               <button className="btn ghost small" onClick={() => go({ name: 'home' })}>← Home</button>
               <div>
-                <h1>{patient.given} {patient.family} <span className="muted ph-age">{age(patient.birthDate)} yrs{!patientView && patient.medicare ? ` · Medicare ${patient.medicare}` : ''}</span></h1>
+                <h1>{patient.given} {patient.family} <span className="muted ph-age">{age(patient.birthDate)} yrs · DOB {fmtDate(patient.birthDate)}{!patientView && patient.medicare ? ` · Medicare ${patient.medicare}` : ''}</span></h1>
                 <div className="ph-meta">
                   {!patientView && <span className={`badge st-${plan.status}`}>{PLAN_STATUS_LABEL[plan.status]}</span>}
                   {!patientView && <span>{plan.kind === 'review' ? `Review (v${plan.version}) · MBS 967` : 'New plan · MBS 965'}</span>}
