@@ -2,7 +2,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DragData, DropData, PieceType } from '../dnd'
 import { canDrop } from '../dnd'
-import { socketDrop, type Socket } from '../planOps'
+import { createAt, socketDrop, type Socket } from '../planOps'
 import { findAction, findGoal, useStore } from '../store'
 import type { Action, Condition, Goal, PlanRow, WhoRef } from '../types'
 import { useBoard } from './ctx'
@@ -71,16 +71,62 @@ export function InlineEdit({ value, onDone, multiline = true }: { value: string;
   )
 }
 
+const NEW_PLACEHOLDER: Record<Socket['kind'], string> = {
+  condition: 'New condition, e.g. Coeliac disease',
+  subtype: 'New subtype or comment',
+  goal: 'New goal, in plain language',
+  action: 'New action',
+  who: 'Name',
+}
+
+/** Type a brand-new piece straight into a socket. */
+function NewPieceForm({ sock, onClose }: { sock: Socket; onClose: () => void }) {
+  const { plan, patient, offerLibSave } = useBoard()
+  const [text, setText] = useState('')
+  const [spec, setSpec] = useState('')
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  const save = () => {
+    const t = text.trim()
+    if (!t) { onClose(); return }
+    const offer = createAt(plan.id, patient.id, sock, t, { specialty: spec })
+    if (offer) offerLibSave({ type: offer.type, text: t, forConditions: offer.forConditions, apply: offer.apply })
+    onClose()
+  }
+  const keys = (e: React.KeyboardEvent) => {
+    e.stopPropagation()
+    if (e.key === 'Enter') { e.preventDefault(); save() }
+    if (e.key === 'Escape') onClose()
+  }
+  return (
+    <div className={`new-form nf-${sock.kind}`} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <input ref={ref} value={text} placeholder={NEW_PLACEHOLDER[sock.kind]} onChange={(e) => setText(e.target.value)} onKeyDown={keys} />
+      {sock.kind === 'who' && <input value={spec} placeholder="Specialty, e.g. Podiatrist" onChange={(e) => setSpec(e.target.value)} onKeyDown={keys} />}
+      <div className="nf-btns">
+        <button className="btn small primary" onClick={save} disabled={!text.trim()}>Add</button>
+        <button className="btn small ghost" onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
 function SocketBox({ sock, label, dropId, className, secondary }: { sock: Socket; label: string; dropId: string; className?: string; secondary?: boolean }) {
   const { readOnly, focusSocket, socket, patientView } = useBoard()
   const { setNodeRef, cls } = useDropZone(dropId, readOnly ? null : socketDrop(sock))
+  const [creating, setCreating] = useState(false)
   if (readOnly || patientView) return null
   const focused = socket && JSON.stringify(socket) === JSON.stringify(sock)
+  if (creating) return <NewPieceForm sock={sock} onClose={() => setCreating(false)} />
   return (
-    <button ref={setNodeRef} className={`socket ${className ?? ''} ${cls} ${focused ? 'focused' : ''} ${secondary ? 'secondary' : ''}`}
-      onClick={(e) => { e.stopPropagation(); focusSocket(focused ? null : sock) }}>
-      + {label}
-    </button>
+    <div className={`socket-wrap sw-${sock.kind} ${secondary ? 'secondary' : ''} ${cls.includes('can-drop') ? 'wrap-drop' : ''} ${focused ? 'wrap-focused' : ''}`}>
+      <button ref={setNodeRef} className={`socket ${className ?? ''} ${cls} ${focused ? 'focused' : ''}`}
+        onClick={(e) => { e.stopPropagation(); focusSocket(focused ? null : sock) }} title="Pick from the palette">
+        + {label}
+      </button>
+      <button className={`new-btn nb-${sock.kind}`} onClick={(e) => { e.stopPropagation(); focusSocket(null); setCreating(true) }} title={`Type a new ${label.toLowerCase()}`}>
+        New
+      </button>
+    </div>
   )
 }
 
@@ -109,11 +155,17 @@ export function PlanGrid() {
 function NewRowSocket() {
   const { readOnly, patientView, focusSocket, socket } = useBoard()
   const { setNodeRef, cls } = useDropZone('drop-newrow', readOnly ? null : { zone: 'newrow', accepts: ['condition'] })
+  const [creating, setCreating] = useState(false)
   if (readOnly || patientView) return null
   const focused = socket?.kind === 'condition'
   return (
     <div ref={setNodeRef} className={`newrow ${cls}`}>
-      <button className={`socket s-cond ${focused ? 'focused' : ''}`} onClick={() => focusSocket(focused ? null : { kind: 'condition' })}>+ Add condition</button>
+      {creating ? <NewPieceForm sock={{ kind: 'condition' }} onClose={() => setCreating(false)} /> : (
+        <div className="socket-wrap sw-condition">
+          <button className={`socket s-cond ${focused ? 'focused' : ''}`} onClick={() => focusSocket(focused ? null : { kind: 'condition' })}>+ Add condition</button>
+          <button className="new-btn nb-condition" onClick={() => { focusSocket(null); setCreating(true) }} title="Type a new condition">New</button>
+        </div>
+      )}
     </div>
   )
 }

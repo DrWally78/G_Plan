@@ -4,7 +4,7 @@ import {
 } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HINT, snapCollision, type DragData, type DropData, type PieceType } from '../dnd'
-import { applyDrop, socketDrop, type Socket } from '../planOps'
+import { applyDrop, createAt, socketDrop, type Socket } from '../planOps'
 import { uid, useStore } from '../store'
 import { PLAN_STATUS_LABEL, type Condition, type LibraryItem } from '../types'
 import { age, fmtDate } from '../ui'
@@ -104,6 +104,15 @@ export function Board({ planId }: { planId: string }) {
     else setSocket(null)
   }
 
+  const onCreate = (text: string) => {
+    if (readOnly) return
+    const sock: Socket | null = socket && socket.kind === tab ? socket : tab === 'condition' ? { kind: 'condition' } : null
+    if (!sock) { toast(`Click an empty ${tab === 'who' ? 'Who' : tab} socket first, then create it, or use New on the socket.`, { kind: 'warn' }); return }
+    const offer = createAt(plan.id, patient.id, sock, text)
+    if (offer) setPendingLib({ type: offer.type, text, forConditions: offer.forConditions, apply: offer.apply })
+    setSocket(null)
+  }
+
   const saveLib = (scope: 'mine' | 'practice') => {
     if (!pendingLib) return
     const from = library.find((x) => x.id === pendingLib.fromLibId)
@@ -184,7 +193,7 @@ export function Board({ planId }: { planId: string }) {
           )}
           <HistoryPanel />
           <div className="workspace">
-            {!patientView && <Palette tab={tab} setTab={setTab} onPick={onPick} />}
+            {!patientView && <Palette tab={tab} setTab={setTab} onPick={onPick} onCreate={onCreate} />}
             <main className="canvas" onClick={() => { select(null) }}>
               <PlanGrid />
               {patientView && <p className="pv-foot">This plan is not monitored in real time. If you have urgent symptoms, call the practice, or 000 in an emergency.</p>}

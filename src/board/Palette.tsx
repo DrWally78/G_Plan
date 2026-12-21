@@ -31,7 +31,7 @@ function Block({ e, onPick, highlight }: { e: PaletteEntry; onPick: (e: PaletteE
   )
 }
 
-export function Palette({ tab, setTab, onPick }: { tab: Tab; setTab: (t: Tab) => void; onPick: (e: PaletteEntry) => void }) {
+export function Palette({ tab, setTab, onPick, onCreate }: { tab: Tab; setTab: (t: Tab) => void; onPick: (e: PaletteEntry) => void; onCreate: (text: string) => void }) {
   const { socket, readOnly, activeType } = useBoard()
   const library = useStore((s) => s.library)
   const contacts = useStore((s) => s.contacts)
@@ -77,7 +77,7 @@ export function Palette({ tab, setTab, onPick }: { tab: Tab; setTab: (t: Tab) =>
       </div>
       <input ref={search} className="search" placeholder={`Search ${TABS.find((t) => t.id === tab)!.label.toLowerCase()}…`} value={q}
         onChange={(e) => setQ(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && entries[0]) onPick(entries[0]) }} />
+        onKeyDown={(e) => { if (e.key === 'Enter') { if (entries[0]) onPick(entries[0]); else if (q.trim()) { onCreate(q.trim()); setQ('') } } }} />
       {condName && tab !== 'condition' && tab !== 'who' && (
         <div className="filter-note">
           {showAll ? 'Showing everything' : <>Suggested for <b>{condName}</b></>}
@@ -87,7 +87,12 @@ export function Palette({ tab, setTab, onPick }: { tab: Tab; setTab: (t: Tab) =>
       {socket && <div className="socket-note">Click a block to place it in the highlighted socket, or press Enter for the first match.</div>}
       <div className="blocks">
         {entries.map((e) => <Block key={e.key} e={e} onPick={onPick} highlight={!!socket} />)}
-        {entries.length === 0 && <div className="muted small">Nothing matches. You can add items in the Library.</div>}
+        {q.trim() && !readOnly && (
+          <button className={`block create b-${tab}`} onClick={() => { onCreate(q.trim()); setQ('') }}>
+            <span className="btext">+ Create new: “{q.trim()}”</span>
+          </button>
+        )}
+        {entries.length === 0 && !q.trim() && <div className="muted small">Nothing here yet. Use New on a socket to create one.</div>}
       </div>
       {readOnly ? <div className="trash-hint">This plan is final. Start a review to change it.</div>
         : <div className="trash-hint">{trashing ? 'Release to delete' : 'Drag a piece here to delete it'}</div>}

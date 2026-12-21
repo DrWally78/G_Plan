@@ -196,3 +196,37 @@ export function socketDrop(sock: Socket): DropData {
     case 'who': return { zone: 'who', actionId: sock.actionId, accepts: ['who'] }
   }
 }
+
+/** Create a brand-new piece (not from the library) in a socket. Returns what to offer the library. */
+export function createAt(planId: ID, patientId: ID, sock: Socket, text: string, extra?: { specialty?: string }):
+  { type: 'condition' | 'subtype' | 'goal' | 'action'; forConditions: ID[]; apply?: (libId: ID) => void } | null {
+  const s = S()
+  const forC = 'libConditionId' in sock && sock.libConditionId ? [sock.libConditionId] : []
+  switch (sock.kind) {
+    case 'condition': {
+      const cid = s.addCondition({ patientId, text, clinicalStatus: 'active', subtypes: [] })
+      placeCondition(planId, cid)
+      return { type: 'condition', forConditions: [], apply: (libId) => S().updateCondition(cid, { libraryId: libId }) }
+    }
+    case 'subtype':
+      addSubtype(sock.conditionId, text)
+      return { type: 'subtype', forConditions: forC }
+    case 'goal': {
+      const id = uid('g')
+      s.editPlan(planId, (p) => { p.rows.find((r) => r.id === sock.rowId)?.goals.push({ id, text, actions: [] }) })
+      return { type: 'goal', forConditions: forC, apply: (libId) => S().editPlan(planId, (p) => { const f = findGoal(p, id); if (f) f.goal.libraryId = libId }) }
+    }
+    case 'action': {
+      const id = uid('a')
+      s.editPlan(planId, (p) => { findGoal(p, sock.goalId)?.goal.actions.push({ id, text, ownerType: 'practice', who: [] }) })
+      return { type: 'action', forConditions: forC, apply: (libId) => S().editPlan(planId, (p) => { const f = findAction(p, id); if (f) f.action.libraryId = libId }) }
+    }
+    case 'who': {
+      const contactId = uid('ct')
+      s.upsertContact({ id: contactId, name: text, specialty: extra?.specialty?.trim() || 'Other', alliedHealth: false })
+      addWho(planId, sock.actionId, { kind: 'contact', contactId })
+      s.toast(`${text} added to the address book. Add their details there.`)
+      return null
+    }
+  }
+}

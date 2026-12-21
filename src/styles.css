@@ -126,6 +126,7 @@ label.inline { display: inline-flex; align-items: center }
 .btext { flex: 1 }
 .bsub { font-weight: 500; opacity: .9 }
 .b-condition { background: var(--cond) } .b-subtype { background: #5b8cff } .b-goal { background: var(--goal) } .b-action { background: var(--action); color: #2b2000 } .b-who { background: var(--who) }
+.block.create { border: 2px dashed rgba(255,255,255,.7); text-align: left; font: inherit; font-weight: 700; font-size: 14px; opacity: .9 }
 .block.overlay { cursor: grabbing; box-shadow: 0 10px 24px rgba(0,0,0,.25); max-width: 300px; transform: rotate(-1.5deg) }
 .star { color: #fff7b0 } .b-action .star { color: #7a5200 }
 .mine-tag { font-size: 11px; background: rgba(255,255,255,.25); padding: 0 5px; border-radius: 4px }
@@ -177,20 +178,35 @@ label.inline { display: inline-flex; align-items: center }
 
 .socket { display: block; width: calc(100% - 12px); margin: 6px; padding: 6px 8px; border: 2px dashed var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: all .12s }
 .socket-line .socket { margin: 0; width: 100% }
+.socket-wrap { display: flex; gap: 4px; margin: 6px; align-items: stretch }
+.socket-wrap .socket { margin: 0; width: auto; flex: 1 }
+.socket-line .socket-wrap { margin: 0; width: 100% }
+.socket-line .sw-goal { max-width: 34.2% } .socket-line .sw-action { max-width: 56% }
+.new-btn { flex: none; border: 2px solid transparent; border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 700; cursor: pointer; color: #fff; opacity: .85 }
+.new-btn:hover { opacity: 1 }
+.nb-condition, .nb-subtype { background: var(--cond) } .nb-goal { background: var(--goal) } .nb-action { background: var(--action); color: #2b2000 } .nb-who { background: var(--who) }
+.new-form { display: flex; flex-direction: column; gap: 5px; margin: 6px; padding: 7px; border-radius: 6px; background: var(--panel); border: 2px solid var(--cond) }
+.socket-line .new-form { margin: 0 }
+.socket-line .nf-goal { max-width: 34.2%; flex: 1 } .socket-line .nf-action { max-width: 56%; flex: 1 }
+.nf-goal { border-color: var(--goal) } .nf-action { border-color: var(--action) } .nf-who { border-color: var(--who) }
+.new-form input { font-size: 14px; padding: 5px 7px; width: 100% }
+.nf-btns { display: flex; gap: 4px }
+.grid.dragging .new-btn { display: none }
 .s-cond { border-color: var(--cond-l) } .s-sub { border-color: var(--cond-l); font-size: 12px; padding: 3px 8px }
-.s-goal { border-color: var(--goal-l); max-width: 34.2% } .s-action { border-color: var(--action-l); max-width: 56% } .s-who { border-color: var(--who-l) }
+.s-goal { border-color: var(--goal-l) } .s-action { border-color: var(--action-l) } .s-who { border-color: var(--who-l) }
 .socket:hover { color: var(--ink); border-style: solid }
-.socket.secondary { display: none }
-.grid.dragging .socket.secondary { display: none !important }
+.socket-wrap.secondary { display: none }
+.grid.dragging .socket-wrap.secondary { display: none !important }
 .unassigned { padding: 9px 11px; margin: 0 }
 .patient-view .unassigned { padding: 14px 16px }
-.cell:hover > .socket.secondary, .cell:hover .subtypes > .socket.secondary, .socket.secondary.focused, .socket.secondary.can-drop { display: block }
+.cell:hover > .socket-wrap.secondary, .cell:hover .subtypes > .socket-wrap.secondary, .socket-wrap.secondary.wrap-focused { display: flex }
 .socket.focused { border-style: solid; color: var(--ink); background: light-dark(#fff, #1d2633); box-shadow: 0 0 0 3px light-dark(rgba(10,92,255,.25), rgba(120,160,255,.4)) }
 .socket.can-drop { border-style: solid; color: var(--ink); animation: pulse 1.1s ease-in-out infinite }
 .socket.is-over { background: var(--cond); color: #fff; border-color: var(--cond); animation: none }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px light-dark(rgba(10,92,255,.18), rgba(120,160,255,.3)) } }
 .newrow { border-top: 2px solid var(--line); padding: 6px; transition: background .12s }
-.newrow .socket { margin: 0; width: 100%; padding: 10px }
+.newrow .socket { padding: 10px }
+.newrow .socket-wrap { margin: 0 }
 .newrow.is-over { background: light-dark(#eaf1ff, #13213d) }
 .empty-board { padding: 26px; text-align: center; color: var(--muted); border-top: 2px solid var(--line) }
 .inline-edit { width: 100%; font-size: 14px; padding: 4px 6px; resize: vertical; border: 2px solid var(--cond); border-radius: 4px; background: var(--panel) }
