@@ -36,6 +36,16 @@ export function placeCondition(planId: ID, conditionId: ID, beforeRowId?: ID): I
   return rowId
 }
 
+/** Move a condition's row up or down the board. */
+export function moveRow(planId: ID, rowId: ID, dir: -1 | 1) {
+  S().editPlan(planId, (p) => {
+    const i = p.rows.findIndex((r) => r.id === rowId)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= p.rows.length) return
+    ;[p.rows[i], p.rows[j]] = [p.rows[j], p.rows[i]]
+  })
+}
+
 function moveRowBefore(p: Plan, rowId: ID, beforeRowId: ID) {
   const i = p.rows.findIndex((r) => r.id === rowId)
   const [row] = p.rows.splice(i, 1)
@@ -81,15 +91,37 @@ export function applyDrop(planId: ID, patientId: ID, drag: DragData, drop: DropD
 
   // ----- conditions -----
   if (drag.type === 'condition') {
-    const before = drop.zone === 'row' ? drop.rowId : undefined
+    // Dropped onto a condition already on the board: it becomes a subtype of that condition.
+    if (drop.zone === 'row') {
+      const target = s.conditions.find((c) => c.id === drop.conditionId)
+      if (!target) return { ok: false, message: 'Unknown condition' }
+      let text = '', libId: ID | undefined
+      if (drag.src === 'palette') { const it = lib(drag.libId); text = it?.text ?? ''; libId = it?.id }
+      else {
+        if (drag.conditionId === target.id) return { ok: true }
+        text = s.conditions.find((c) => c.id === drag.conditionId)?.text ?? ''
+      }
+      if (!text) return { ok: false, message: 'Unknown condition' }
+      if (!target.subtypes.some((st) => st.text.toLowerCase() === text.toLowerCase())) addSubtype(target.id, text, libId)
+      if (drag.src === 'board') {
+        // its goals, actions and Who move across with it
+        s.editPlan(planId, (p) => {
+          const from = p.rows.find((r) => r.id === drag.rowId)
+          const to = p.rows.find((r) => r.id === drop.rowId)
+          if (!from || !to) return
+          to.goals.push(...from.goals)
+          p.rows = p.rows.filter((r) => r.id !== from.id)
+        })
+      }
+      s.toast(`${text} added as a subtype of ${target.text}`, drag.src === 'board' ? { undoPlanId: planId } : undefined)
+      return { ok: true }
+    }
     if (drag.src === 'palette') {
       const it = lib(drag.libId)
       if (!it) return { ok: false, message: 'Unknown library item' }
-      placeCondition(planId, conditionFromLibrary(patientId, it), before)
+      placeCondition(planId, conditionFromLibrary(patientId, it))
     } else if (drag.src === 'history') {
-      placeCondition(planId, drag.conditionId, before)
-    } else if (drag.src === 'board' && before) {
-      s.editPlan(planId, (p) => moveRowBefore(p, drag.rowId, before))
+      placeCondition(planId, drag.conditionId)
     }
     return { ok: true }
   }

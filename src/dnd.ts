@@ -29,7 +29,7 @@ export type DropData =
 
 /** The socket a piece fits. Used for hints when a piece is dropped in the wrong place. */
 export const HINT: Record<PieceType, string> = {
-  condition: 'Conditions start a new row at the bottom of the board',
+  condition: 'Drop a condition at the bottom to start a new row, or onto another condition to make it a subtype',
   subtype: 'Subtypes and comments stack under a condition',
   goal: 'Goals attach to the right of a condition',
   action: 'Actions attach to a goal',
@@ -41,7 +41,7 @@ export function canDrop(drag: DragData, drop: DropData): boolean {
   if (drop.zone === 'trash') return drag.src === 'board'
   if (drop.zone === 'history') return drag.src === 'board' && drag.type === 'condition'
   if (drop.zone === 'row') {
-    if (drag.type === 'condition') return !(drag.src === 'board' && drag.rowId === drop.rowId)
+    if (drag.type === 'condition') return !(drag.src === 'board' && drag.rowId === drop.rowId) && !(drag.src === 'history' && drag.conditionId === drop.conditionId)
     return drag.type === 'goal' || drag.type === 'subtype'
   }
   return drop.accepts.includes(drag.type)

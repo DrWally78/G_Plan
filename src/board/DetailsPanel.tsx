@@ -1,4 +1,5 @@
 import { findAction, findGoal, findWho, useStore } from '../store'
+import { moveRow } from '../planOps'
 import { STATUS_LABEL, type OwnerType, type ReviewOutcome } from '../types'
 import { Field, fmtDate } from '../ui'
 import { useBoard } from './ctx'
@@ -22,6 +23,7 @@ export function DetailsPanel() {
           <li>Type in the palette search and press Enter to place the first match.</li>
           <li>Drag a piece onto the palette to delete it.</li>
           <li>Drag a condition up to the medical history to make it inactive.</li>
+          <li>Drop a condition onto another condition to make it a subtype.</li>
           <li>Ctrl+Z undo, Ctrl+Shift+Z redo.</li>
         </ul>
       </aside>
@@ -43,6 +45,15 @@ export function DetailsPanel() {
           <Field label="Onset"><input disabled={ro} type="date" value={c.onsetDate ?? ''} onChange={(e) => update(c.id, { onsetDate: e.target.value || undefined })} /></Field>
         </div>
         <Field label="Comment"><textarea disabled={ro} rows={3} value={c.note ?? ''} onChange={(e) => update(c.id, { note: e.target.value })} /></Field>
+        {!ro && (() => {
+          const row = plan.rows.find((r) => r.conditionId === c.id)
+          return row && (
+            <div className="row-flex">
+              <button className="btn small" onClick={() => moveRow(plan.id, row.id, -1)}>Move up</button>
+              <button className="btn small" onClick={() => moveRow(plan.id, row.id, 1)}>Move down</button>
+            </div>
+          )
+        })()}
       </>
     )
   } else if (selected.type === 'subtype') {

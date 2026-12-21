@@ -183,7 +183,7 @@ function RowGroup({ row, condition }: { row: PlanRow; condition: Condition }) {
 
   return (
     <div className="rowgroup">
-      <div ref={setNodeRef} className={`cell c-cond ${cls}`}>
+      <div ref={setNodeRef} className={`cell c-cond ${cls} ${activeType === 'condition' ? 'as-sub' : ''}`}>
         <Piece id={`cond-${row.id}`} data={{ src: 'board', type: 'condition', rowId: row.id, conditionId: condition.id }} className="p-cond"
           sel={{ type: 'condition', id: condition.id }} onEdit={() => setEditing(true)}>
           {editing ? (
