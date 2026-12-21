@@ -73,7 +73,7 @@ export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: 
         const row: RowInput = []
         if (first) { row.push({ content: condText, rowSpan: lines, styles: { fontStyle: 'bold' } }); first = false }
         if (i === 0) row.push({ content: goalText, rowSpan: gl })
-        const meds = a?.medicationIds?.map((id) => ctx.medications.find((m) => m.id === id)).filter(Boolean).map((m) => `- ${medText(m!)}`).join('\n')
+        const meds = a?.medicationIds?.map((id) => ctx.medications.find((m) => m.id === id)).filter(Boolean).map((m) => `- ${m!.name}`).join('\n')
         row.push(a ? `${a.text}${a.frequency ? `\n${a.frequency}` : ''}${meds ? `\n${meds}` : ''}` : '')
         row.push(a ? a.who.map((w) => whoText(w, ctx, pc)).join('\n') : '')
         body.push(row)
@@ -144,7 +144,7 @@ export function planText(ctx: OutCtx): string {
       out.push(`  Goal: ${g.text}${g.target ? ` [${g.target}]` : ''}${g.reviewOutcome ? ` (review: ${g.reviewOutcome})` : ''}`)
       for (const a of g.actions) {
         out.push(`    - ${a.text}${a.frequency ? ` (${a.frequency})` : ''}: ${a.who.map((w) => whoText(w, ctx, false).replace('\n', ', ')).join('; ') || 'unassigned'}`)
-        for (const id of a.medicationIds ?? []) { const m = ctx.medications.find((x) => x.id === id); if (m) out.push(`        * ${medText(m)}${m.directions ? `, ${m.directions}` : ''}`) }
+        for (const id of a.medicationIds ?? []) { const m = ctx.medications.find((x) => x.id === id); if (m) out.push(`        * ${m.name}`) }
       }
     }
     out.push('')

@@ -54,7 +54,7 @@ export function ActionMeds({ action, conditionId }: { action: Action; conditionI
     <div className="action-meds" onPointerDown={stop} onClick={stop} onDoubleClick={stop}>
       {picked.map((m) => (
         <div key={m.id} className={`med-chip ${m.status === 'stopped' ? 'stopped' : ''}`}>
-          <span><b>{medLabel(m)}</b>{m.directions && <span className="med-dir"> · {m.directions}</span>}{m.status === 'stopped' && ' (stopped)'}</span>
+          <span title={[m.strength, m.directions].filter(Boolean).join(' · ')}><b>{m.name}</b>{m.status === 'stopped' && ' (stopped)'}</span>
           {!readOnly && !patientView && <button className="icon-btn x" aria-label={`Remove ${m.name}`} onClick={() => setIds(action.medicationIds!.filter((x) => x !== m.id))}>×</button>}
         </div>
       ))}
