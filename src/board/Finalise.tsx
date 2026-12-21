@@ -11,7 +11,8 @@ function useOutCtx(): OutCtx {
   const conditions = useStore((s) => s.conditions)
   const contacts = useStore((s) => s.contacts)
   const users = useStore((s) => s.users)
-  return { plan, patient, conditions, contacts, users }
+  const medications = useStore((s) => s.medications)
+  return { plan, patient, conditions, contacts, users, medications }
 }
 
 export function FinaliseDialog({ onClose, onShare }: { onClose: () => void; onShare: () => void }) {
@@ -73,7 +74,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
     if (!ok) toast(inArtifact() ? 'The PDF was not saved. If no save prompt appeared, open the artifact page itself in a browser.' : 'The download was cancelled', { kind: 'warn' })
   }
   const fhir = async () => {
-    const json = JSON.stringify(toFhirBundle(plan, patient, ctx.conditions, ctx.contacts, ctx.users), null, 2)
+    const json = JSON.stringify(toFhirBundle(plan, patient, ctx.conditions, ctx.contacts, ctx.users, ctx.medications), null, 2)
     const ok = await saveFile(`GPCCMP_${patient.family}_${plan.created.slice(0, 10)}_fhir.json`, new Blob([json], { type: 'application/fhir+json' }))
     if (!ok) { setText(json); toast('Showing the FHIR Bundle to copy instead', { kind: 'warn' }) }
   }

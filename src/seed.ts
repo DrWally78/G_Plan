@@ -1,5 +1,5 @@
 // Made-up example data only. No real patients or providers.
-import type { Condition, Contact, LibraryItem, OwnerType, Patient, Plan, PracticeUser } from './types'
+import type { Condition, Contact, LibraryItem, Medication, OwnerType, Patient, Plan, PracticeUser } from './types'
 
 const SCT = 'http://snomed.info/sct'
 
@@ -107,6 +107,12 @@ const CONDS: CondSeed[] = [
 
 export const LIB_ID = (key: string) => `lib-c-${key}`
 
+/** The special "take medications" action. */
+export const MED_LIB_ITEM: LibraryItem = { id: 'lib-a-meds', type: 'action', text: 'Take medications', ownerType: 'patient', frequency: 'As directed', medication: true, forConditions: [], scope: 'practice', favourite: true }
+
+/** Names offered when adding a medication (made-up list of common generics, not a drug database). */
+export const MED_NAMES = ['Amlodipine', 'Apixaban', 'Atorvastatin', 'Bisoprolol', 'Budesonide/formoterol inhaler', 'Candesartan', 'Empagliflozin', 'Escitalopram', 'Furosemide', 'Gliclazide MR', 'Insulin glargine', 'Metformin', 'Metformin XR', 'Paracetamol SR', 'Perindopril', 'Rosuvastatin', 'Salbutamol inhaler', 'Sertraline', 'Spironolactone', 'Tiotropium inhaler', 'Vitamin D']
+
 function buildLibrary(): LibraryItem[] {
   const items: LibraryItem[] = []
   for (const c of CONDS) {
@@ -119,6 +125,7 @@ function buildLibrary(): LibraryItem[] {
   // General items for every condition
   items.push({ id: 'lib-g-gen-0', type: 'goal', text: 'Understand my condition and medicines', forConditions: [], scope: 'practice' })
   items.push({ id: 'lib-a-gen-0', type: 'action', text: 'Medication review by pharmacist (HMR)', ownerType: 'referral', forConditions: [], scope: 'practice' })
+  items.push(MED_LIB_ITEM)
   items.push({ id: 'lib-a-gen-1', type: 'action', text: 'Plan review with GP', ownerType: 'practice', frequency: '3-monthly', forConditions: [], scope: 'practice' })
   // Favourites so the palette has something at the top
   for (const id of ['lib-g-t2dm-0', 'lib-a-t2dm-0', 'lib-a-t2dm-4', 'lib-g-htn-0']) {
@@ -198,6 +205,7 @@ export const PLANS: Plan[] = [
           { id: 'g-1', libraryId: 'lib-g-t2dm-0', text: 'HbA1c at or below target', target: 'HbA1c ≤ 53 mmol/mol (7%)', patientWords: 'Get my sugar levels under control', actions: [
             { id: 'a-1', libraryId: 'lib-a-t2dm-0', text: 'Check HbA1c every 3 months', ownerType: 'practice', frequency: '3-monthly', who: [{ id: 'w-1', kind: 'role', role: 'Practice nurse' }] },
             { id: 'a-2', libraryId: 'lib-a-t2dm-6', text: 'Diabetes education session', ownerType: 'referral', who: [{ id: 'w-2', kind: 'contact', contactId: 'ct-4' }] },
+            { id: 'a-2m', libraryId: 'lib-a-meds', text: 'Take medications', ownerType: 'patient', frequency: 'As directed', medicationIds: ['m-1', 'm-3'], who: [{ id: 'w-2m', kind: 'patient' }] },
           ] },
           { id: 'g-2', libraryId: 'lib-g-t2dm-2', text: 'Protect feet from injury', actions: [
             { id: 'a-3', libraryId: 'lib-a-t2dm-1', text: 'Annual foot check', ownerType: 'referral', frequency: 'Yearly', who: [{ id: 'w-3', kind: 'contact', contactId: 'ct-3' }] },
@@ -236,4 +244,17 @@ export const PLANS: Plan[] = [
       { id: 'r-5', conditionId: 'c-7', goals: [] },
     ],
   },
+]
+
+export const MEDICATIONS: Medication[] = [
+  { id: 'm-1', patientId: 'p-1', name: 'Metformin XR', strength: '1 g', directions: '1 tablet twice a day with meals', conditionId: 'c-1', status: 'active' },
+  { id: 'm-2', patientId: 'p-1', name: 'Perindopril', strength: '5 mg', directions: '1 tablet in the morning', conditionId: 'c-2', status: 'active' },
+  { id: 'm-3', patientId: 'p-1', name: 'Atorvastatin', strength: '20 mg', directions: '1 tablet at night', conditionId: 'c-1', status: 'active' },
+  { id: 'm-4', patientId: 'p-1', name: 'Paracetamol SR', strength: '665 mg', directions: '2 tablets up to three times a day when needed', conditionId: 'c-3', status: 'active' },
+  { id: 'm-5', patientId: 'p-2', name: 'Tiotropium inhaler', strength: '2.5 microgram', directions: '2 puffs once a day', conditionId: 'c-6', status: 'active' },
+  { id: 'm-6', patientId: 'p-2', name: 'Bisoprolol', strength: '2.5 mg', directions: '1 tablet in the morning', conditionId: 'c-7', status: 'active' },
+  { id: 'm-7', patientId: 'p-2', name: 'Furosemide', strength: '40 mg', directions: '1 tablet in the morning', conditionId: 'c-7', status: 'active' },
+  { id: 'm-8', patientId: 'p-2', name: 'Apixaban', strength: '5 mg', directions: '1 tablet twice a day', conditionId: 'c-8', status: 'active' },
+  { id: 'm-9', patientId: 'p-3', name: 'Sertraline', strength: '50 mg', directions: '1 tablet in the morning', conditionId: 'c-12', status: 'active' },
+  { id: 'm-10', patientId: 'p-4', name: 'Amlodipine', strength: '5 mg', directions: '1 tablet in the morning', conditionId: 'c-14', status: 'active' },
 ]

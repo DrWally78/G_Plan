@@ -2,9 +2,11 @@
 import { jsPDF } from 'jspdf'
 import autoTable, { type RowInput } from 'jspdf-autotable'
 import { activeRows } from './checks'
-import { STATUS_LABEL, type Condition, type Contact, type Patient, type Plan, type PracticeUser, type WhoRef } from './types'
+import { STATUS_LABEL, type Condition, type Contact, type Medication, type Patient, type Plan, type PracticeUser, type WhoRef } from './types'
 
-export interface OutCtx { plan: Plan; patient: Patient; conditions: Condition[]; contacts: Contact[]; users: PracticeUser[] }
+export interface OutCtx { plan: Plan; patient: Patient; conditions: Condition[]; contacts: Contact[]; users: PracticeUser[]; medications: Medication[] }
+
+const medText = (m: Medication) => `${m.name}${m.strength ? ` ${m.strength}` : ''}`
 
 const fmt = (iso?: string) => {
   if (!iso) return ''
@@ -71,7 +73,8 @@ export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: 
         const row: RowInput = []
         if (first) { row.push({ content: condText, rowSpan: lines, styles: { fontStyle: 'bold' } }); first = false }
         if (i === 0) row.push({ content: goalText, rowSpan: gl })
-        row.push(a ? `${a.text}${a.frequency ? `\n${a.frequency}` : ''}` : '')
+        const meds = a?.medicationIds?.map((id) => ctx.medications.find((m) => m.id === id)).filter(Boolean).map((m) => `- ${medText(m!)}`).join('\n')
+        row.push(a ? `${a.text}${a.frequency ? `\n${a.frequency}` : ''}${meds ? `\n${meds}` : ''}` : '')
         row.push(a ? a.who.map((w) => whoText(w, ctx, pc)).join('\n') : '')
         body.push(row)
       })
@@ -91,8 +94,24 @@ export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: 
     },
   })
 
-  // Footer: consent and signatures
+  // Regular medications
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
+  const meds = ctx.medications.filter((m) => m.patientId === patient.id && m.status === 'active')
+  if (meds.length) {
+    autoTable(doc, {
+      startY: y,
+      head: [[pc ? 'My regular medicines' : 'Regular medications', 'Directions', 'For']],
+      body: meds.map((m) => [medText(m), m.directions ?? '', conditions.find((c) => c.id === m.conditionId)?.text ?? '']),
+      theme: 'grid',
+      styles: { fontSize: pc ? 11 : 9, cellPadding: 2, valign: 'top', lineColor: [200, 200, 200], lineWidth: 0.2 },
+      headStyles: { fillColor: [60, 66, 80], textColor: 255 },
+      columnStyles: { 0: { cellWidth: 70 }, 1: { cellWidth: 120 } },
+      didParseCell: (d) => { d.cell.text = d.cell.text.map(latin) },
+    })
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
+  }
+
+  // Footer: consent and signatures
   if (y > doc.internal.pageSize.getHeight() - 35) { doc.addPage(); y = 20 }
   doc.setFontSize(9)
   if (pc) {
@@ -123,10 +142,15 @@ export function planText(ctx: OutCtx): string {
     out.push(`${c.text.toUpperCase()}${c.subtypes.length ? ` (${c.subtypes.map((s) => s.text).join(', ')})` : ''}`)
     for (const g of r.goals) {
       out.push(`  Goal: ${g.text}${g.target ? ` [${g.target}]` : ''}${g.reviewOutcome ? ` (review: ${g.reviewOutcome})` : ''}`)
-      for (const a of g.actions) out.push(`    - ${a.text}${a.frequency ? ` (${a.frequency})` : ''}: ${a.who.map((w) => whoText(w, ctx, false).replace('\n', ', ')).join('; ') || 'unassigned'}`)
+      for (const a of g.actions) {
+        out.push(`    - ${a.text}${a.frequency ? ` (${a.frequency})` : ''}: ${a.who.map((w) => whoText(w, ctx, false).replace('\n', ', ')).join('; ') || 'unassigned'}`)
+        for (const id of a.medicationIds ?? []) { const m = ctx.medications.find((x) => x.id === id); if (m) out.push(`        * ${medText(m)}${m.directions ? `, ${m.directions}` : ''}`) }
+      }
     }
     out.push('')
   }
+  const meds = ctx.medications.filter((m) => m.patientId === patient.id && m.status === 'active')
+  if (meds.length) { out.push('REGULAR MEDICATIONS'); for (const m of meds) out.push(`  ${medText(m)}${m.directions ? `, ${m.directions}` : ''}`); out.push('') }
   out.push(`Consent to share with care team: ${plan.consentShare ? 'yes' : 'no'}. Copy offered to patient: ${plan.copyOffered ? 'yes' : 'no'}.`)
   return out.join('\n')
 }

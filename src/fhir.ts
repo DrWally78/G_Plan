@@ -1,12 +1,12 @@
 // Export a plan as an HL7 FHIR R4 transaction Bundle, following AU Core where a profile exists.
 // This is the phase 1 "FHIR from day one" export; validation against AU Core comes later.
-import type { Condition, Contact, Patient, Plan, PracticeUser, WhoRef } from './types'
+import type { Condition, Contact, Medication, Patient, Plan, PracticeUser, WhoRef } from './types'
 
 const AU = 'http://hl7.org.au/fhir/core/StructureDefinition'
 const ref = (type: string, id: string) => ({ reference: `${type}/${id}` })
 const clinicalStatusCode = (s: Condition['clinicalStatus']) => s // FHIR codes: active | resolved | remission | inactive
 
-export function toFhirBundle(plan: Plan, patient: Patient, conditions: Condition[], contacts: Contact[], users: PracticeUser[]) {
+export function toFhirBundle(plan: Plan, patient: Patient, conditions: Condition[], contacts: Contact[], users: PracticeUser[], medications: Medication[] = []) {
   const entries: object[] = []
   const add = (resource: { resourceType: string; id: string }) => entries.push({ fullUrl: `urn:uuid:${resource.id}`, resource, request: { method: 'PUT', url: `${resource.resourceType}/${resource.id}` } })
 
@@ -33,6 +33,17 @@ export function toFhirBundle(plan: Plan, patient: Patient, conditions: Condition
       subject: ref('Patient', patient.id),
       onsetDateTime: c.onsetDate, abatementDateTime: c.abatementDate,
       note: [...c.subtypes.map((s) => ({ text: s.text })), ...(c.note ? [{ text: c.note }] : [])],
+    } as never)
+  }
+
+  for (const m of medications.filter((x) => x.patientId === patient.id)) {
+    add({
+      resourceType: 'MedicationStatement', id: m.id, meta: { profile: [`${AU}/au-core-medicationstatement`] },
+      status: m.status === 'active' ? 'active' : 'stopped',
+      medicationCodeableConcept: { text: `${m.name}${m.strength ? ` ${m.strength}` : ''}` },
+      subject: ref('Patient', patient.id), effectivePeriod: m.startDate ? { start: m.startDate } : undefined,
+      reasonReference: m.conditionId ? [ref('Condition', m.conditionId)] : undefined,
+      dosage: m.directions ? [{ text: m.directions }] : undefined,
     } as never)
   }
 
@@ -72,6 +83,7 @@ export function toFhirBundle(plan: Plan, patient: Patient, conditions: Condition
             kind: 'ServiceRequest', status: 'not-started', description: a.text, goal: [ref('Goal', g.id)],
             reasonReference: [ref('Condition', r.conditionId)], performer: a.who.map(performer),
             scheduledString: a.frequency, extension: [{ url: 'urn:gplan:owner-type', valueCode: a.ownerType }],
+            ...(a.medicationIds?.length ? { kind: 'MedicationRequest', productReference: undefined, description: `${a.text}: ${a.medicationIds.map((id) => medications.find((m) => m.id === id)?.name).filter(Boolean).join(', ')}` } : {}),
           },
         })
       }

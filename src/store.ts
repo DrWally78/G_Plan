@@ -3,9 +3,9 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { immer } from 'zustand/middleware/immer'
 import { current } from 'immer'
 import type {
-  Action, ClinicalStatus, Condition, Contact, Goal, ID, LibraryItem, Patient, Plan, PlanRow, PracticeUser, WhoRef,
+  Action, ClinicalStatus, Condition, Contact, Goal, ID, LibraryItem, Medication, Patient, Plan, PlanRow, PracticeUser, WhoRef,
 } from './types'
-import { CONDITIONS, CONTACTS, LIBRARY, PATIENTS, PLANS, USERS } from './seed'
+import { CONDITIONS, CONTACTS, LIBRARY, MEDICATIONS, MED_LIB_ITEM, PATIENTS, PLANS, USERS } from './seed'
 
 export const uid = (p = 'id') => `${p}-${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`
 
@@ -44,6 +44,7 @@ interface Data {
   contacts: Contact[]
   library: LibraryItem[]
   plans: Plan[]
+  medications: Medication[]
 }
 
 interface UI {
@@ -77,6 +78,8 @@ interface Actions {
 
   upsertContact: (c: Contact) => void
   deleteContact: (id: ID) => void
+  upsertMedication: (m: Medication) => void
+  deleteMedication: (id: ID) => void
   upsertLibrary: (i: LibraryItem) => void
   deleteLibrary: (id: ID) => void
 }
@@ -87,7 +90,7 @@ const lastEdit: { key?: string; at: number } = { at: 0 }
 
 const seedData = (): Data => structuredClone({
   users: USERS, currentUserId: 'u-gp', patients: PATIENTS, conditions: CONDITIONS,
-  contacts: CONTACTS, library: LIBRARY, plans: PLANS,
+  contacts: CONTACTS, library: LIBRARY, plans: PLANS, medications: MEDICATIONS,
 })
 
 export const useStore = create<Store>()(
@@ -187,6 +190,14 @@ export const useStore = create<Store>()(
         if (i >= 0) s.contacts[i] = c; else s.contacts.push(c)
       }),
       deleteContact: (id) => set((s) => { s.contacts = s.contacts.filter((c) => c.id !== id) }),
+      upsertMedication: (m) => set((s) => {
+        const i = s.medications.findIndex((x) => x.id === m.id)
+        if (i >= 0) s.medications[i] = m; else s.medications.push(m)
+      }),
+      deleteMedication: (id) => set((s) => {
+        s.medications = s.medications.filter((m) => m.id !== id)
+        for (const p of s.plans) for (const r of p.rows) for (const g of r.goals) for (const a of g.actions) if (a.medicationIds) a.medicationIds = a.medicationIds.filter((x) => x !== id)
+      }),
       upsertLibrary: (it) => set((s) => {
         const i = s.library.findIndex((x) => x.id === it.id)
         if (i >= 0) s.library[i] = it; else s.library.push(it)
@@ -195,11 +206,20 @@ export const useStore = create<Store>()(
     })),
     {
       name: 'gplan-v1',
-      version: 1,
+      version: 2,
+      // v1 saves had no medication list: add the example medications and the "take medications" block
+      migrate: (old, v) => {
+        const s = old as Partial<Data>
+        if (v < 2) {
+          s.medications ??= structuredClone(MEDICATIONS)
+          if (s.library && !s.library.some((x) => x.id === MED_LIB_ITEM.id)) s.library.push(structuredClone(MED_LIB_ITEM))
+        }
+        return s as Store
+      },
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({
         users: s.users, currentUserId: s.currentUserId, patients: s.patients, conditions: s.conditions,
-        contacts: s.contacts, library: s.library, plans: s.plans,
+        contacts: s.contacts, library: s.library, plans: s.plans, medications: s.medications,
       }),
     },
   ),

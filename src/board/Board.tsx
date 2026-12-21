@@ -13,6 +13,7 @@ import { DetailsPanel } from './DetailsPanel'
 import { HistoryPanel, InactivateDialog } from './HistoryPanel'
 import { Palette, type PaletteEntry, type Tab } from './Palette'
 import { PlanGrid, whoLabel } from './PlanGrid'
+import { MedicationPanel } from './Medications'
 import { FinaliseDialog, ShareDialog } from './Finalise'
 import { activeRows, alliedHealthCount } from '../checks'
 
@@ -196,6 +197,7 @@ export function Board({ planId }: { planId: string }) {
             {!patientView && <Palette tab={tab} setTab={setTab} onPick={onPick} onCreate={onCreate} />}
             <main className="canvas" onClick={() => { select(null) }}>
               <PlanGrid />
+              <MedicationPanel />
               {patientView && <p className="pv-foot">This plan is not monitored in real time. If you have urgent symptoms, call the practice, or 000 in an emergency.</p>}
               {!patientView && nRows > 0 && <p className="muted small canvas-foot">Example data only. Double-click any piece to reword it; the new wording is offered to the library.</p>}
             </main>

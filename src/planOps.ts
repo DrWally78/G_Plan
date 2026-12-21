@@ -12,6 +12,7 @@ export const goalFromLib = (it: LibraryItem): Goal => ({ id: uid('g'), libraryId
 export const actionFromLib = (it: LibraryItem): Action => ({
   id: uid('a'), libraryId: it.id, text: it.text, ownerType: it.ownerType ?? 'practice', frequency: it.frequency,
   who: it.ownerType === 'patient' ? [{ id: uid('w'), kind: 'patient' }] : [],
+  ...(it.medication ? { medicationIds: [] } : {}),
 })
 
 /** Put a condition on the plan (activating it) and return its row id. */

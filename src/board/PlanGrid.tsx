@@ -6,6 +6,7 @@ import { createAt, socketDrop, type Socket } from '../planOps'
 import { findAction, findGoal, useStore } from '../store'
 import type { Action, Condition, Goal, PlanRow, WhoRef } from '../types'
 import { useBoard } from './ctx'
+import { ActionMeds } from './Medications'
 
 const OWNER_LABEL = { patient: 'Patient', practice: 'Practice', referral: 'Referral' } as const
 
@@ -321,12 +322,13 @@ function ActionLine({ action, goal, condition }: { action: Action; goal: Goal; c
             <>
               <div className="ptext">{action.text}</div>
               <div className="pmeta">
-                {!patientView && <span className={`owner ow-${action.ownerType}`}>{OWNER_LABEL[action.ownerType]}</span>}
+                {!patientView && <span className={`owner ow-${action.ownerType}`}>{action.medicationIds ? 'Medications' : OWNER_LABEL[action.ownerType]}</span>}
                 {action.frequency && <span>{action.frequency}</span>}
               </div>
             </>
           )}
         </Piece>
+        {action.medicationIds && <ActionMeds action={action} conditionId={condition.id} />}
       </div>
       <div ref={whoDrop.setNodeRef} className={`cell c-who ${whoDrop.cls}`}>
         {action.who.map((w) => {

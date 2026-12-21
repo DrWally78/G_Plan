@@ -74,6 +74,8 @@ export interface Action {
   frequency?: string
   note?: string
   who: WhoRef[]
+  /** Present on a "take medications" action: the patient's medications it covers. */
+  medicationIds?: ID[]
 }
 
 export type ReviewOutcome = 'achieved' | 'ongoing' | 'changed'
@@ -153,10 +155,23 @@ export interface LibraryItem {
   ownerType?: OwnerType // actions
   target?: string // goals
   frequency?: string // actions
+  medication?: boolean // a "take medications" action: lets you pick from the medication list
   scope: 'practice' | 'mine'
   ownerUserId?: ID // when scope is 'mine'
   favourite?: boolean
   derivedFrom?: ID // set when saved from an edit on the board
+}
+
+/** FHIR MedicationStatement (AU Core). One of the patient's regular medications. */
+export interface Medication {
+  id: ID
+  patientId: ID
+  name: string // e.g. Metformin
+  strength?: string // e.g. 1 g modified release
+  directions?: string // e.g. 1 tablet twice a day with meals
+  conditionId?: ID // what it is for
+  status: 'active' | 'stopped'
+  startDate?: string
 }
 
 export interface PracticeUser {
