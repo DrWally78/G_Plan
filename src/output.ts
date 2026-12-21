@@ -28,6 +28,38 @@ const COLS = { cond: [10, 70, 160], goal: [21, 128, 61], action: [161, 98, 7], w
 // The built-in PDF fonts only cover Latin-1, so swap common symbols for plain text.
 const latin = (s: string) => s.replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/•/g, '-').replace(/[^\x00-\xff]/g, '?')
 
+/** autoTable with rounded outer corners, drawn per page when a table runs over a page. */
+function roundedTable(doc: jsPDF, opts: Parameters<typeof autoTable>[1]) {
+  const R = 2.5 // corner radius, mm
+  const boxes = new Map<number, { x1: number; y1: number; x2: number; y2: number }>()
+  const userDidDraw = opts.didDrawCell
+  autoTable(doc, {
+    ...opts,
+    didDrawCell: (d) => {
+      userDidDraw?.(d)
+      const pg = doc.getCurrentPageInfo().pageNumber
+      const b = boxes.get(pg) ?? { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }
+      b.x1 = Math.min(b.x1, d.cell.x); b.y1 = Math.min(b.y1, d.cell.y)
+      b.x2 = Math.max(b.x2, d.cell.x + d.cell.width); b.y2 = Math.max(b.y2, d.cell.y + d.cell.height)
+      boxes.set(pg, b)
+    },
+  })
+  const last = doc.getCurrentPageInfo().pageNumber
+  for (const [pg, b] of boxes) {
+    doc.setPage(pg)
+    const w = b.x2 - b.x1, h = b.y2 - b.y1
+    // a white band just outside the edge hides the square corners...
+    const L = 2
+    doc.setDrawColor(255, 255, 255).setLineWidth(L)
+    doc.roundedRect(b.x1 - L / 2, b.y1 - L / 2, w + L, h + L, R + L / 2, R + L / 2, 'S')
+    // ...then a thin rounded outline
+    doc.setDrawColor(190, 190, 190).setLineWidth(0.3)
+    doc.roundedRect(b.x1, b.y1, w, h, R, R, 'S')
+  }
+  doc.setPage(last)
+  doc.setDrawColor(0, 0, 0).setLineWidth(0.2)
+}
+
 export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: string } = {}): jsPDF {
   const { plan, patient, conditions } = ctx
   const pc = !!opts.patientCopy
@@ -80,7 +112,7 @@ export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: 
       })
     }
   }
-  autoTable(doc, {
+  roundedTable(doc, {
     startY: 33 + hist.length * 4 + 3,
     head: [[pc ? 'My health condition' : 'Condition', pc ? 'My goals' : 'Goals', pc ? 'What we will do' : 'Actions', pc ? 'Who helps' : 'Who']],
     body,
@@ -98,9 +130,12 @@ export function buildPdf(ctx: OutCtx, opts: { patientCopy?: boolean; password?: 
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
   const meds = ctx.medications.filter((m) => m.patientId === patient.id && m.status === 'active')
   if (meds.length) {
-    autoTable(doc, {
+    roundedTable(doc, {
       startY: y,
       head: [[pc ? 'My regular medicines' : 'Regular medications', 'Directions', 'For']],
+      // keep the medication chart in one piece: start it on a new page if it won't fit
+      pageBreak: 'avoid',
+      rowPageBreak: 'avoid',
       body: meds.map((m) => [medText(m), m.directions ?? '', conditions.find((c) => c.id === m.conditionId)?.text ?? '']),
       theme: 'grid',
       styles: { fontSize: pc ? 11 : 9, cellPadding: 2, valign: 'top', lineColor: [200, 200, 200], lineWidth: 0.2 },
