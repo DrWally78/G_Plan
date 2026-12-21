@@ -61,11 +61,11 @@ export function conditionFromLibrary(patientId: ID, it: LibraryItem): ID {
   return s.addCondition({ patientId, libraryId: it.id, text: it.text, code: it.code, clinicalStatus: 'active', subtypes: [] })
 }
 
-export function addSubtype(conditionId: ID, text: string, libraryId?: ID) {
+export function addSubtype(conditionId: ID, text: string, libraryId?: ID, fromConditionId?: ID) {
   const s = S()
   const c = s.conditions.find((x) => x.id === conditionId)
   if (!c) return
-  s.updateCondition(conditionId, { subtypes: [...c.subtypes, { id: uid('s'), text, libraryId }] })
+  s.updateCondition(conditionId, { subtypes: [...c.subtypes, { id: uid('s'), text, libraryId, fromConditionId }] })
 }
 
 export function addWho(planId: ID, actionId: ID, spec: WhoSpec) {
@@ -95,14 +95,17 @@ export function applyDrop(planId: ID, patientId: ID, drag: DragData, drop: DropD
     if (drop.zone === 'row') {
       const target = s.conditions.find((c) => c.id === drop.conditionId)
       if (!target) return { ok: false, message: 'Unknown condition' }
-      let text = '', libId: ID | undefined
-      if (drag.src === 'palette') { const it = lib(drag.libId); text = it?.text ?? ''; libId = it?.id }
-      else {
+      let text = '', libId: ID | undefined, fromId: ID | undefined
+      if (drag.src === 'palette') {
+        const it = lib(drag.libId); text = it?.text ?? ''; libId = it?.id
+        fromId = s.conditions.find((c) => c.patientId === patientId && c.libraryId === libId)?.id
+      } else {
         if (drag.conditionId === target.id) return { ok: true }
-        text = s.conditions.find((c) => c.id === drag.conditionId)?.text ?? ''
+        const src = s.conditions.find((c) => c.id === drag.conditionId)
+        text = src?.text ?? ''; libId = src?.libraryId; fromId = src?.id
       }
       if (!text) return { ok: false, message: 'Unknown condition' }
-      if (!target.subtypes.some((st) => st.text.toLowerCase() === text.toLowerCase())) addSubtype(target.id, text, libId)
+      if (!target.subtypes.some((st) => st.text.toLowerCase() === text.toLowerCase())) addSubtype(target.id, text, libId, fromId)
       if (drag.src === 'board') {
         // its goals, actions and Who move across with it
         s.editPlan(planId, (p) => {

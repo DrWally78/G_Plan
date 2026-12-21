@@ -41,6 +41,8 @@ export interface Subtype {
   id: ID
   text: string
   libraryId?: ID
+  /** Set when a whole condition from the history was dropped in as a subtype. */
+  fromConditionId?: ID
 }
 
 /** AU Core Condition. Lives in the patient's medical history; a plan row points to it. */

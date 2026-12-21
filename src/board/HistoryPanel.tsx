@@ -6,19 +6,20 @@ import { Field, Modal, fmtDate } from '../ui'
 import { useBoard } from './ctx'
 import { placeCondition } from '../planOps'
 
-function Chip({ c, onBoard, onMenu }: { c: Condition; onBoard: boolean; onMenu: () => void }) {
+function Chip({ c, onBoard, parent, onMenu }: { c: Condition; onBoard: boolean; parent?: Condition; onMenu: () => void }) {
   const { readOnly, patientView } = useBoard()
   const draggable = !readOnly && !onBoard && !patientView
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `hist-${c.id}`, data: { src: 'history', type: 'condition', conditionId: c.id }, disabled: !draggable })
   const active = c.clinicalStatus === 'active'
   return (
     <div ref={setNodeRef} {...(draggable ? listeners : {})} {...attributes} role="button" tabIndex={0}
-      className={`chip ${active ? 'solid' : 'dashed'} ${onBoard ? 'on-board' : ''} ${isDragging ? 'dragging' : ''}`}
+      className={`chip ${active ? 'solid' : 'dashed'} ${onBoard || parent ? 'on-board' : ''} ${isDragging ? 'dragging' : ''}`}
       onClick={onMenu} onKeyDown={(e) => { if (e.key === 'Enter') onMenu() }}
       title={active ? (onBoard ? 'On the plan. Click for options.' : 'Active, not on the plan yet. Drag onto the board.') : `${STATUS_LABEL[c.clinicalStatus]}. Drag onto the board to make it active.`}>
       <span>{c.text}</span>
       {!active && <span className="chip-status">{STATUS_LABEL[c.clinicalStatus].toLowerCase()}{c.abatementDate ? ` ${c.abatementDate.slice(0, 4)}` : ''}</span>}
-      {active && !onBoard && !patientView && <span className="chip-status">not on plan</span>}
+      {active && !onBoard && parent && <span className="chip-status">under {parent.text}</span>}
+      {active && !onBoard && !parent && !patientView && <span className="chip-status">not on plan</span>}
     </div>
   )
 }
@@ -32,6 +33,9 @@ export function HistoryPanel() {
   const { setNodeRef, isOver, active } = useDroppable({ id: 'history', data: { zone: 'history', accepts: ['condition'] } })
   const dragCond = active?.data.current?.src === 'board' && active.data.current.type === 'condition'
   const onBoard = (c: Condition) => c.clinicalStatus === 'active' && plan.rows.some((r) => r.conditionId === c.id)
+  // a condition dropped onto another one lives on the plan as that condition's subtype
+  const parentOf = (c: Condition) => conditions.find((p) => p.id !== c.id && onBoard(p) &&
+    p.subtypes.some((st) => st.fromConditionId === c.id || (!!c.libraryId && st.libraryId === c.libraryId)))
   const sorted = [...conditions].sort((a, b) => Number(b.clinicalStatus === 'active') - Number(a.clinicalStatus === 'active'))
 
   return (
@@ -42,7 +46,7 @@ export function HistoryPanel() {
         {!readOnly && !patientView && <button className="btn small ghost" onClick={() => setAdding(true)}>+ Add to history</button>}
       </div>
       <div className="chips">
-        {sorted.map((c) => <Chip key={c.id} c={c} onBoard={onBoard(c)} onMenu={() => !patientView && setMenu(c)} />)}
+        {sorted.map((c) => <Chip key={c.id} c={c} onBoard={onBoard(c)} parent={parentOf(c)} onMenu={() => !patientView && setMenu(c)} />)}
         {dragCond && <div className="chip dashed drop-hint">Drop here to make inactive</div>}
       </div>
       {menu && <ConditionMenu c={menu} onBoard={onBoard(menu)} onClose={() => setMenu(null)} />}
